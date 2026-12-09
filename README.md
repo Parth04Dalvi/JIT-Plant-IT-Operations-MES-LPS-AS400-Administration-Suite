@@ -1,6 +1,5 @@
 # JIT Plant IT Operations, MES / LPS AS400 Administration Suite
 
-[![CI Pipeline](https://github.com/Parth04Dalvi/jit-plant-it-ops-suite/actions/workflows/ci.yml/badge.svg)](https://github.com/Parth04Dalvi/jit-plant-it-ops-suite)
 ![Python](https://img.shields.io/badge/Python-3.11%2B-3776AB)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688)
 ![Enterprise](https://img.shields.io/badge/Domain-JIT%20Manufacturing%20%7C%20IBM%20i%20AS400-blue)
