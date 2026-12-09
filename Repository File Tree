@@ -1,0 +1,20 @@
+jit-plant-it-ops-suite/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  # Automated Pytest & linting pipeline
+├── app/
+│   ├── __init__.py
+│   ├── database.py                 # SQLAlchemy engine & session setup (SQLite/PostgreSQL)
+│   ├── models.py                   # AS400 Users, AD RBAC Logs, MES/LPS Parts, Shift Incidents
+│   ├── schemas.py                  # Pydantic request/response validation contracts
+│   ├── services.py                 # AS400 lifecycle, RBAC drift audit, MES sync & KPI engine
+│   ├── main.py                     # FastAPI REST endpoints & static dashboard mount
+│   └── static/
+│       └── index.html              # Live Plant IT Operations & Shift Triage Console UI
+├── tests/
+│   ├── conftest.py                 # Isolated in-memory test database & client fixtures
+│   └── test_operations.py          # Unit & integration tests for lifecycle, RBAC & triage KPIs
+├── Dockerfile
+├── Makefile
+├── requirements.txt
+└── README.md
