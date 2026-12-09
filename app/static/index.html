@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JIT Plant IT Operations & AS400 Suite</title>
+  <style>
+    :root { --bg: #0b0f17; --card: #131a26; --border: #233044; --text: #e2e8f0; --muted: #94a3b8; --accent: #3b82f6; --green: #10b981; --amber: #f59e0b; --red: #ef4444; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 24px; max-width: 1280px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px; }
+    h1 { font-size: 1.4rem; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi-card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+    .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 1.8rem; font-weight: 700; margin-top: 6px; color: var(--accent); }
+    .kpi-value.green { color: var(--green); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+    @media (max-width: 900px) { .grid-2 { grid-template-columns: 1fr; } }
+    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; }
+    .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .panel-header h2 { font-size: 1.05rem; }
+    button { background: var(--accent); color: #fff; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; font-size: 0.8rem; font-weight: 600; }
+    button:hover { opacity: 0.9; }
+    button.btn-green { background: var(--green); }
+    button.btn-red { background: var(--red); padding: 4px 8px; font-size: 0.75rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600; }
+    .badge-ok { background: rgba(16,185,129,0.15); color: var(--green); }
+    .badge-warn { background: rgba(245,158,11,0.15); color: var(--amber); }
+    .badge-err { background: rgba(239,68,68,0.15); color: var(--red); }
+    .form-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    input, select { background: var(--bg); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>JIT Plant IT Operations & AS400 Administration Suite</h1>
+      <div class="subtitle">IBM i User Lifecycle • Active Directory RBAC Governance • MES/LPS Part Sync • Shift Triage</div>
+    </div>
+    <button onclick="refreshAll()">Refresh Telemetry</button>
+  </header>
+
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-header">
+        <h2>AS400 / IBM i User Lifecycle & AD RBAC</h2>
+        <button class="btn-green" onclick="runRbacAudit()">Run AD RBAC Auto-Remediation</button>
+      </div>
+      <div class="form-row">
+        <input id="uName" placeholder="AS400 ID (max 10)" maxlength="10" />
+        <input id="uFull" placeholder="Full Name" />
+        <select id="uDept"><option>Production</option><option>Quality</option><option>Shipping</option><option>IT</option></select>
+        <select id="uClass"><option>*USER</option><option>*PGMR</option><option>*SYSOPR</option></select>
+        <select id="uGroup">
+          <option>AD_PLANT_OPERATORS</option>
+          <option>AD_QUALITY_INSPECTORS</option>
+          <option>AD_SHIPPING_LEADS</option>
+          <option>AD_MES_ENGINEERS</option>
+          <option>AD_IT_SYSADMINS</option>
+        </select>
+        <button onclick="provisionUser()">Provision</button>
+      </div>
+      <table>
+        <thead><tr><th>Profile</th><th>Dept</th><th>Class</th><th>AD Group</th><th>Status</th><th>Action</th></tr></thead>
+        <tbody id="usersTable"></tbody>
+      </table>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>MES / LPS Part Revision Synchronization</h2>
+        <button class="btn-green" onclick="reconcileParts()">Reconcile Drifted Revisions</button>
+      </div>
+      <table>
+        <thead><tr><th>Part #</th><th>Line</th><th>MES Rev</th><th>LPS Rev</th><th>Sync Status</th></tr></thead>
+        <tbody id="partsTable"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <h2>Multi-Shift Workload & Incident Triage Queue (Production / Quality / Shipping)</h2>
+    </div>
+    <div class="form-row">
+      <select id="iLine"><option>Production</option><option>Quality</option><option>Shipping</option></select>
+      <select id="iShift"><option>Shift-1 (Day)</option><option>Shift-2 (Swing)</option><option>Shift-3 (Night)</option></select>
+      <select id="iSev"><option>P1-Critical</option><option>P2-High</option><option>P3-Normal</option></select>
+      <input id="iCat" placeholder="Category (e.g. AS400-Lock)" value="MES-Sync" />
+      <input id="iSum" placeholder="Incident summary..." style="flex:1;" />
+      <button onclick="createIncident()">Log Shift Incident</button>
+    </div>
+    <table>
+      <thead><tr><th>Ticket</th><th>Line Area</th><th>Shift</th><th>Severity</th><th>Category</th><th>Summary</th><th>Status</th><th>Action</th></tr></thead>
+      <tbody id="incidentsTable"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function refreshAll() {
+      const [kpis, users, parts, incidents] = await Promise.all([
+        fetch('/api/kpis').then(r => r.json()),
+        fetch('/api/as400/users').then(r => r.json()),
+        fetch('/api/mes-lps/parts').then(r => r.json()),
+        fetch('/api/incidents').then(r => r.json())
+      ]);
+
+      document.getElementById('kpiGrid').innerHTML = `
+        <div class="kpi-card"><div class="kpi-label">Triage Velocity Speedup</div><div class="kpi-value green">+${kpis.triage_speedup_pct}%</div></div>
+        <div class="kpi-card"><div class="kpi-label">Avg Triage Time</div><div class="kpi-value">${kpis.avg_actual_triage_mins}m <span style="font-size:0.85rem;color:var(--muted)">(vs ${kpis.avg_baseline_triage_mins}m)</span></div></div>
+        <div class="kpi-card"><div class="kpi-label">Open Shift Incidents</div><div class="kpi-value">${kpis.open_incidents} / ${kpis.total_incidents}</div></div>
+        <div class="kpi-card"><div class="kpi-label">MES / LPS Sync Health</div><div class="kpi-value green">${kpis.mes_lps_sync_health_pct}%</div></div>
+      `;
+
+      document.getElementById('usersTable').innerHTML = users.map(u => `
+        <tr>
+          <td><strong>${u.username}</strong><br><span class="subtitle">${u.full_name}</span></td>
+          <td>${u.department}</td>
+          <td><code>${u.user_class}</code></td>
+          <td>${u.ad_group}</td>
+          <td><span class="badge ${u.status === 'ACTIVE' ? 'badge-ok' : 'badge-err'}">${u.status}</span></td>
+          <td>${u.status === 'ACTIVE' ? `<button class="btn-red" onclick="revokeUser('${u.username}')">Revoke</button>` : '-'}</td>
+        </tr>
+      `).join('');
+
+      document.getElementById('partsTable').innerHTML = parts.map(p => `
+        <tr>
+          <td><strong>${p.part_number}</strong><br><span class="subtitle">${p.description}</span></td>
+          <td>${p.production_line}</td>
+          <td><code>${p.mes_revision}</code></td>
+          <td><code>${p.lps_revision}</code></td>
+          <td><span class="badge ${p.sync_status === 'SYNCED' ? 'badge-ok' : 'badge-warn'}">${p.sync_status}</span></td>
+        </tr>
+      `).join('');
+
+      document.getElementById('incidentsTable').innerHTML = incidents.map(i => `
+        <tr>
+          <td><strong>${i.ticket_code}</strong></td>
+          <td>${i.line_area}</td>
+          <td>${i.shift}</td>
+          <td>${i.severity}</td>
+          <td><code>${i.category}</code></td>
+          <td>${i.summary}</td>
+          <td><span class="badge ${i.status === 'RESOLVED' ? 'badge-ok' : 'badge-warn'}">${i.status}</span></td>
+          <td>${i.status !== 'RESOLVED' ? `<button class="btn-green" onclick="resolveIncident('${i.ticket_code}')">Resolve (25m)</button>` : `${i.actual_triage_mins}m`}</td>
+        </tr>
+      `).join('');
+    }
+
+    async function provisionUser() {
+      await fetch('/api/as400/users', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          username: document.getElementById('uName').value,
+          full_name: document.getElementById('uFull').value,
+          department: document.getElementById('uDept').value,
+          user_class: document.getElementById('uClass').value,
+          ad_group: document.getElementById('uGroup').value
+        })
+      });
+      refreshAll();
+    }
+
+    async function revokeUser(username) {
+      await fetch(`/api/as400/users/${username}`, { method: 'DELETE' });
+      refreshAll();
+    }
+
+    async function runRbacAudit() {
+      await fetch('/api/rbac/audit', { method: 'POST' });
+      refreshAll();
+    }
+
+    async function reconcileParts() {
+      await fetch('/api/mes-lps/reconcile', { method: 'POST' });
+      refreshAll();
+    }
+
+    async function createIncident() {
+      await fetch('/api/incidents', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          line_area: document.getElementById('iLine').value,
+          shift: document.getElementById('iShift').value,
+          severity: document.getElementById('iSev').value,
+          category: document.getElementById('iCat').value,
+          summary: document.getElementById('iSum').value || 'Line controller communication timeout'
+        })
+      });
+      refreshAll();
+    }
+
+    async function resolveIncident(code) {
+      await fetch(`/api/incidents/${code}/resolve`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ actual_triage_mins: 25.0 })
+      });
+      refreshAll();
+    }
+
+    refreshAll();
+  </script>
+</body>
+</html>
